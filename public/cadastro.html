@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Criar conta</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/" data-brand></a><a href="/login" class="small">Já tenho conta</a></div>
+  <h1>Crie sua página de agendamento</h1>
+  <p class="muted">Leva 1 minuto. Depois é só compartilhar o link.</p>
+  <form class="card" id="f">
+    <label for="name" style="margin-top:0">Nome do negócio</label>
+    <input id="name" required maxlength="80" placeholder="Barbearia do Zé">
+    <label for="slug">Seu link</label>
+    <div class="row" style="gap:0">
+      <span class="muted small" id="prefix" style="flex:0 0 auto;padding-right:6px"></span>
+      <input id="slug" required maxlength="40" placeholder="barbearia-do-ze">
+    </div>
+    <label for="whatsapp">WhatsApp do negócio</label>
+    <input id="whatsapp" inputmode="tel" placeholder="11999998888">
+    <label for="email">E-mail (para entrar no painel)</label>
+    <input id="email" type="email" required autocomplete="email">
+    <label for="password">Senha</label>
+    <input id="password" type="password" required minlength="6" autocomplete="new-password">
+    <div class="err" id="err"></div>
+    <button class="btn primary block" style="margin-top:8px">Criar minha página grátis</button>
+  </form>
+</div>
+<script>
+$("#prefix").textContent = location.host + "/b/";
+const toSlug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+let slugTouched = false;
+$("#slug").addEventListener("input", (e) => { slugTouched = true; e.target.value = toSlug(e.target.value); });
+$("#name").addEventListener("input", (e) => { if (!slugTouched) $("#slug").value = toSlug(e.target.value); });
+$("#f").onsubmit = async (e) => {
+  e.preventDefault(); $("#err").textContent = "";
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    await api("/signup", { method: "POST", body: {
+      name: $("#name").value, slug: $("#slug").value, whatsapp: $("#whatsapp").value,
+      email: $("#email").value, password: $("#password").value } });
+    location.href = "/painel";
+  } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
+};
+</script>
+</body>
+</html>

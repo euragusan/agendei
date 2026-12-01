@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agendar horário</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+<script src="/js/qrcode.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="loading" class="muted">Carregando…</div>
+  <div id="notfound" class="card hidden"><h2>Página não encontrada</h2><p class="muted">Confira o link com o estabelecimento.</p></div>
+
+  <div id="app" class="hidden">
+    <div class="biz-head">
+      <div class="avatar" id="avatar"></div>
+      <div>
+        <h1 id="bizName" style="font-size:22px;margin:0"></h1>
+        <div class="muted small" id="bizAddr"></div>
+      </div>
+    </div>
+    <div class="steps"><div class="on" id="st1"></div><div id="st2"></div><div id="st3"></div></div>
+
+    <section id="step1">
+      <h2>Escolha os serviços</h2>
+      <p class="muted small" style="margin-top:-6px">Selecione um ou combine vários.</p>
+      <div id="services"></div>
+      <div class="sticky"><button class="btn primary block" id="toStep2" disabled>Escolher horário</button></div>
+    </section>
+
+    <section id="step2" class="hidden">
+      <div id="proWrap" class="hidden">
+        <h2>Com quem?</h2>
+        <div class="chips" id="pros"></div>
+      </div>
+      <h2>Escolha o dia e o horário</h2>
+      <div class="days" id="days"></div>
+      <div id="slots" class="slots"></div>
+      <p id="noSlots" class="muted hidden">Nenhum horário livre nesse dia. Tente outro.</p>
+      <div class="sticky row">
+        <button class="btn" id="back1" style="flex:0 0 auto">Voltar</button>
+        <button class="btn primary" id="toStep3" disabled>Continuar</button>
+      </div>
+    </section>
+
+    <section id="step3" class="hidden">
+      <h2>Confira e confirme</h2>
+      <div class="card" id="summary"></div>
+      <div class="card">
+        <label for="cName" style="margin-top:0">Seu nome</label>
+        <input id="cName" autocomplete="name" maxlength="80">
+        <label for="cPhone">WhatsApp (com DDD)</label>
+        <input id="cPhone" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" maxlength="16">
+        <div class="err" id="err"></div>
+      </div>
+      <div class="sticky row">
+        <button class="btn" id="back2" style="flex:0 0 auto">Voltar</button>
+        <button class="btn primary" id="confirm">Confirmar agendamento</button>
+      </div>
+    </section>
+
+    <section id="done" class="hidden">
+      <div class="card done">
+        <div class="big" id="doneIcon">✅</div>
+        <h2 id="doneTitle">Agendamento enviado!</h2>
+        <p id="doneText" class="muted"></p>
+        <div class="pix-box hidden" id="pixBox">
+          <b>Pague o sinal de <span id="pixAmount"></span> pelo Pix</b>
+          <p class="small muted" id="pixHold" style="margin:4px 0 12px"></p>
+          <div id="qr"></div>
+          <textarea class="pix-code" id="pixCode" rows="4" readonly></textarea>
+          <button class="btn primary block" id="copyPix">Copiar código Pix</button>
+        </div>
+        <a class="btn wa block" id="doneWa" target="_blank" rel="noopener">Avisar pelo WhatsApp</a>
+        <p class="small muted" style="margin-top:14px">Guarde esta tela. Se precisar desmarcar, fale com o estabelecimento.</p>
+      </div>
+    </section>
+  </div>
+  <p class="small muted" style="text-align:center;margin-top:30px">Agenda online por <a href="/" data-brand style="text-decoration:none;font-weight:700"></a></p>
+</div>
+
+<script>
+const slug = location.pathname.split("/").filter(Boolean).pop() === "agendar"
+  ? new URLSearchParams(location.search).get("n")
+  : decodeURIComponent(location.pathname.split("/")[2] || "");
+let biz, services, pros, today, picked = new Set(), pro = 0, date = null, start = null;
+
+function totals() {
+  const list = services.filter((s) => picked.has(s.id));
+  return { list, min: list.reduce((a, s) => a + s.duration_min, 0), cents: list.reduce((a, s) => a + s.price_cents, 0) };
+}
+function deposit(cents) {
+  const d = biz.deposit; if (!d || cents <= 0) return 0;
+  return d.type === "fixed" ? Math.min(d.value, cents) : Math.round(cents * Math.min(100, d.value) / 100);
+}
+function go(n) {
+  ["step1", "step2", "step3", "done"].forEach((id, i) => $("#" + id).classList.toggle("hidden", i + 1 !== n));
+  [1, 2, 3].forEach((i) => $("#st" + i).classList.toggle("on", i <= n));
+  scrollTo(0, 0);
+}
+// um dia está aberto se o profissional escolhido (ou algum) trabalha nele
+const dayOpen = (d) => (pro ? pros.filter((p) => p.id === pro) : pros).some((p) => (p.hours[weekday(d)] || []).length);
+
+function renderServices() {
+  $("#services").innerHTML = services.length ? services.map((s) => `
+    <div class="svc ${picked.has(s.id) ? "on" : ""}" data-id="${s.id}">
+      <div><b>${esc(s.name)}</b><span class="muted small">${dur(s.duration_min)}</span></div>
+      <div class="row" style="flex:0 0 auto;gap:12px"><b>${money(s.price_cents)}</b><div class="check">✓</div></div>
+    </div>`).join("") : `<p class="muted">Nenhum serviço disponível no momento.</p>`;
+  const t = totals();
+  $("#toStep2").disabled = !picked.size;
+  $("#toStep2").textContent = picked.size ? `Escolher horário · ${dur(t.min)} · ${money(t.cents)}` : "Escolher horário";
+}
+$("#services").addEventListener("click", (e) => {
+  const el = e.target.closest(".svc"); if (!el) return;
+  const id = Number(el.dataset.id);
+  picked.has(id) ? picked.delete(id) : picked.add(id);
+  renderServices();
+});
+
+function renderPros() {
+  $("#proWrap").classList.toggle("hidden", pros.length < 2);
+  $("#pros").innerHTML = [{ id: 0, name: "Sem preferência" }, ...pros]
+    .map((p) => `<div class="chip ${p.id === pro ? "on" : ""}" data-id="${p.id}">${esc(p.name)}</div>`).join("");
+}
+$("#pros").addEventListener("click", (e) => {
+  const el = e.target.closest(".chip"); if (!el) return;
+  pro = Number(el.dataset.id); start = null; renderPros();
+  if (date && !dayOpen(date)) date = firstOpenDay();
+  renderDays(); if (date) loadSlots(); else $("#slots").innerHTML = "";
+});
+
+function firstOpenDay() {
+  for (let i = 0; i <= biz.days_ahead; i++) { const d = addDays(today, i); if (dayOpen(d)) return d; }
+  return null;
+}
+function renderDays() {
+  let html = "";
+  for (let i = 0; i <= biz.days_ahead; i++) {
+    const d = addDays(today, i), wd = weekday(d), closed = !dayOpen(d);
+    html += `<div class="day ${closed ? "closed" : ""} ${d === date ? "on" : ""}" data-d="${d}">
+      <small>${i === 0 ? "Hoje" : WEEK[wd]}</small><b>${d.slice(8)}</b></div>`;
+  }
+  $("#days").innerHTML = html;
+}
+$("#days").addEventListener("click", (e) => {
+  const el = e.target.closest(".day"); if (!el || el.classList.contains("closed")) return;
+  date = el.dataset.d; start = null; renderDays(); loadSlots();
+});
+async function loadSlots() {
+  $("#toStep3").disabled = true;
+  $("#slots").innerHTML = `<span class="muted small">Buscando horários…</span>`;
+  $("#noSlots").classList.add("hidden");
+  const { slots } = await api(`/public/${encodeURIComponent(slug)}/slots?date=${date}&services=${[...picked].join(",")}&pro=${pro}`);
+  $("#slots").innerHTML = slots.map((m) => `<div class="slot ${m === start ? "on" : ""}" data-m="${m}">${hhmm(m)}</div>`).join("");
+  $("#noSlots").classList.toggle("hidden", slots.length > 0);
+  if (!slots.includes(start)) start = null;
+  $("#toStep3").disabled = start === null;
+}
+$("#slots").addEventListener("click", (e) => {
+  const el = e.target.closest(".slot"); if (!el) return;
+  start = Number(el.dataset.m);
+  $$(".slot").forEach((s) => s.classList.toggle("on", s === el));
+  $("#toStep3").disabled = false;
+});
+
+function renderSummary() {
+  const t = totals(), dep = deposit(t.cents);
+  const proName = pro ? pros.find((p) => p.id === pro).name : (pros.length > 1 ? "Sem preferência" : "");
+  $("#summary").innerHTML = `
+    ${t.list.map((s) => `<div class="summary"><span>${esc(s.name)} <span class="muted">· ${dur(s.duration_min)}</span></span><b>${money(s.price_cents)}</b></div>`).join("")}
+    ${proName ? `<div class="summary"><span>Profissional</span><b>${esc(proName)}</b></div>` : ""}
+    <div class="summary"><span>Quando</span><b>${WEEK_FULL[weekday(date)]}, ${brDate(date)} às ${hhmm(start)}</b></div>
+    <div class="summary"><span>Duração total</span><b>${dur(t.min)}</b></div>
+    <div class="summary"><span>Total</span><b>${money(t.cents)}</b></div>
+    ${dep ? `<div class="section-note">Para garantir o horário, é cobrado um <b>sinal de ${money(dep)}</b> via Pix
+      ${biz.deposit.hold_min ? ` (pagar em até ${biz.deposit.hold_min} min)` : ""}. O restante você paga no atendimento.</div>` : ""}`;
+}
+
+$("#toStep2").onclick = () => {
+  if (!date || !dayOpen(date)) date = firstOpenDay();
+  go(2); renderPros(); renderDays(); if (date) loadSlots();
+};
+$("#back1").onclick = () => go(1);
+$("#toStep3").onclick = () => { renderSummary(); go(3); $("#cName").focus(); };
+$("#back2").onclick = () => { go(2); loadSlots(); };
+$("#cPhone").addEventListener("input", (e) => {
+  const d = e.target.value.replace(/\D/g, "").slice(0, 11);
+  e.target.value = d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
+});
+try { $("#cName").value = localStorage.getItem("ag_name") || ""; $("#cPhone").value = localStorage.getItem("ag_phone") || ""; } catch {}
+
+function showPix(code, cents, holdMin) {
+  $("#pixBox").classList.remove("hidden");
+  $("#pixAmount").textContent = money(cents);
+  $("#pixHold").textContent = holdMin ? `Seu horário fica reservado por ${holdMin} minutos aguardando o pagamento.` : "Depois envie o comprovante pelo WhatsApp.";
+  $("#pixCode").value = code;
+  const qr = qrcode(0, "M"); qr.addData(code); qr.make();
+  $("#qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  $("#copyPix").onclick = async () => {
+    try { await navigator.clipboard.writeText(code); } catch { $("#pixCode").select(); document.execCommand("copy"); }
+    $("#copyPix").textContent = "Código copiado ✓"; setTimeout(() => ($("#copyPix").textContent = "Copiar código Pix"), 2000);
+  };
+}
+
+$("#confirm").onclick = async () => {
+  $("#err").textContent = "";
+  const btn = $("#confirm"); btn.disabled = true; btn.textContent = "Enviando…";
+  try {
+    const r = await api(`/public/${encodeURIComponent(slug)}/book`, {
+      method: "POST", body: { services: [...picked], pro, date, start, name: $("#cName").value, phone: $("#cPhone").value },
+    });
+    try { localStorage.setItem("ag_name", $("#cName").value); localStorage.setItem("ag_phone", $("#cPhone").value); } catch {}
+    const when = `${WEEK_FULL[weekday(r.date)]}, ${brDate(r.date)} às ${hhmm(r.start)}`;
+    $("#doneText").innerHTML = `<b>${esc(r.services)}</b>${pros.length > 1 ? " com " + esc(r.professional) : ""}<br>${when}<br>Total: ${money(r.total_cents)}`;
+    let waMsg = `Olá! Acabei de agendar pelo link: ${r.services}${pros.length > 1 ? " com " + r.professional : ""} — ${when}. Nome: ${$("#cName").value}`;
+    if (r.pix) {
+      $("#doneIcon").textContent = "⏳"; $("#doneTitle").textContent = "Falta só o sinal!";
+      showPix(r.pix, r.deposit_cents, r.hold_min);
+      waMsg += `. Segue o comprovante do sinal de ${money(r.deposit_cents)}:`;
+      $("#doneWa").textContent = "Enviar comprovante pelo WhatsApp";
+    }
+    if (biz.whatsapp) $("#doneWa").href = waLink(biz.whatsapp, waMsg); else $("#doneWa").classList.add("hidden");
+    go(4);
+  } catch (e) {
+    $("#err").textContent = e.message;
+    if (e.status === 409) setTimeout(() => { go(2); loadSlots(); }, 1600);
+  } finally { btn.disabled = false; btn.textContent = "Confirmar agendamento"; }
+};
+
+(async () => {
+  try {
+    if (!slug) throw new Error();
+    const d = await api(`/public/${encodeURIComponent(slug)}`);
+    biz = d.business; services = d.services; pros = d.professionals; today = d.today;
+    document.title = `Agendar · ${biz.name}`;
+    $("#bizName").textContent = biz.name;
+    $("#bizAddr").textContent = biz.address || "Agende seu horário online";
+    $("#avatar").textContent = biz.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+    renderServices();
+    $("#app").classList.remove("hidden");
+  } catch { $("#notfound").classList.remove("hidden"); }
+  $("#loading").classList.add("hidden");
+})();
+</script>
+</body>
+</html>

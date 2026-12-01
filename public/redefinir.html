@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova senha</title>
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/" data-brand></a></div>
+  <h1>Criar nova senha</h1>
+  <form class="card" id="f">
+    <label for="p1" style="margin-top:0">Nova senha</label>
+    <input id="p1" type="password" required minlength="6" autocomplete="new-password">
+    <label for="p2">Repita a nova senha</label>
+    <input id="p2" type="password" required minlength="6" autocomplete="new-password">
+    <div class="err" id="err"></div>
+    <button class="btn primary block" style="margin-top:8px">Salvar nova senha</button>
+  </form>
+  <div class="card hidden" id="ok"><h2>Senha alterada ✓</h2><a class="btn primary block" href="/login">Entrar</a></div>
+</div>
+<script>
+const token = new URLSearchParams(location.search).get("t") || "";
+history.replaceState(null, "", "/redefinir"); // tira o token da barra de endereço
+$("#f").onsubmit = async (e) => {
+  e.preventDefault(); $("#err").textContent = "";
+  if ($("#p1").value !== $("#p2").value) return ($("#err").textContent = "As senhas não são iguais");
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    await api("/reset", { method: "POST", body: { token, password: $("#p1").value } });
+    $("#f").classList.add("hidden"); $("#ok").classList.remove("hidden");
+  } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
+};
+</script>
+</body>
+</html>

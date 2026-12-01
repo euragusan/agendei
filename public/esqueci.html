@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esqueci minha senha</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/" data-brand></a><a href="/login" class="small">Voltar ao login</a></div>
+  <h1>Esqueci minha senha</h1>
+  <form class="card" id="f">
+    <label for="email" style="margin-top:0">E-mail da conta</label>
+    <input id="email" type="email" required autocomplete="email">
+    <div class="err" id="err"></div>
+    <button class="btn primary block" style="margin-top:8px">Enviar link</button>
+  </form>
+  <div class="card hidden" id="ok">
+    <h2>Pronto!</h2>
+    <p class="muted" id="okText"></p>
+    <a class="btn wa block hidden" id="support" target="_blank" rel="noopener">Falar com o suporte no WhatsApp</a>
+  </div>
+</div>
+<script>
+// WhatsApp do suporte (você). Troque pelo seu número com DDD:
+const SUPPORT_WHATSAPP = "";
+$("#f").onsubmit = async (e) => {
+  e.preventDefault(); $("#err").textContent = "";
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    const r = await api("/forgot", { method: "POST", body: { email: $("#email").value } });
+    $("#f").classList.add("hidden"); $("#ok").classList.remove("hidden");
+    if (r.email_enabled) {
+      $("#okText").textContent = "Se esse e-mail tiver conta, você vai receber um link para criar uma nova senha em alguns minutos. Confira também o spam.";
+    } else {
+      $("#okText").textContent = "Fale com o suporte para receber o link de redefinição de senha.";
+    }
+    if (SUPPORT_WHATSAPP) {
+      $("#support").href = waLink(SUPPORT_WHATSAPP, `Olá! Esqueci a senha do painel. Meu e-mail: ${$("#email").value}`);
+      $("#support").classList.remove("hidden");
+    }
+  } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
+};
+</script>
+</body>
+</html>

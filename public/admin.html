@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<div class="wrap wide">
+  <div class="top"><a class="logo" href="/" data-brand></a><span class="small muted">Administração</span></div>
+  <form class="card row" id="keyForm">
+    <input id="key" type="password" placeholder="Chave de administrador (ADMIN_KEY)" required>
+    <button class="btn primary" style="flex:0 0 auto">Entrar</button>
+  </form>
+  <div class="err" id="err"></div>
+  <div class="card hidden" id="box">
+    <h2>Negócios cadastrados <span class="muted" id="total"></span></h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Negócio</th><th>E-mail</th><th>WhatsApp</th><th>Desde</th><th>Agend.</th><th>Último</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+let KEY = "";
+try { KEY = sessionStorage.getItem("adm") || ""; } catch {}
+async function adm(path, opts = {}) {
+  const res = await fetch("/api/admin" + path, {
+    method: opts.method || "GET",
+    headers: { "x-admin-key": KEY, ...(opts.body ? { "content-type": "application/json" } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Erro");
+  return data;
+}
+async function load() {
+  $("#err").textContent = "";
+  try {
+    const { businesses } = await adm("/businesses");
+    try { sessionStorage.setItem("adm", KEY); } catch {}
+    $("#keyForm").classList.add("hidden"); $("#box").classList.remove("hidden");
+    $("#total").textContent = `(${businesses.length})`;
+    $("#rows").innerHTML = businesses.map((b) => `<tr>
+      <td><b>${esc(b.name)}</b><br><a class="small" href="/b/${esc(b.slug)}" target="_blank">/b/${esc(b.slug)}</a></td>
+      <td>${esc(b.email)}</td>
+      <td>${b.whatsapp ? `<a href="${waLink(b.whatsapp)}" target="_blank">${esc(b.whatsapp)}</a>` : "—"}</td>
+      <td>${esc(b.created_at.slice(0, 10).split("-").reverse().join("/"))}</td>
+      <td>${b.bookings}</td>
+      <td>${b.last_booking ? esc(b.last_booking.slice(0, 10).split("-").reverse().join("/")) : "—"}</td>
+      <td><button class="btn sm" data-id="${b.id}" data-wa="${esc(b.whatsapp)}">Link de nova senha</button></td></tr>`).join("");
+  } catch (e) { $("#err").textContent = e.message; $("#keyForm").classList.remove("hidden"); }
+}
+$("#keyForm").onsubmit = (e) => { e.preventDefault(); KEY = $("#key").value; load(); };
+$("#rows").addEventListener("click", async (e) => {
+  const el = e.target.closest("button[data-id]"); if (!el) return;
+  try {
+    const { link } = await adm("/reset-link", { method: "POST", body: { business_id: Number(el.dataset.id) } });
+    try { await navigator.clipboard.writeText(link); } catch {}
+    if (el.dataset.wa && confirm("Link copiado (vale 1 hora). Abrir o WhatsApp do cliente para enviar?")) {
+      window.open(waLink(el.dataset.wa, `Olá! Aqui está o link para criar uma nova senha do seu painel (vale por 1 hora):\n${link}`), "_blank");
+    } else if (!el.dataset.wa) prompt("Link copiado (vale 1 hora):", link);
+  } catch (err) { alert(err.message); }
+});
+if (KEY) load();
+</script>
+</body>
+</html>

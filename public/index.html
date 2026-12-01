@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agenda online para barbearias e salões</title>
+<meta name="description" content="Crie sua página de agendamento. Seus clientes marcam pelo link, sem baixar aplicativo.">
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<div class="wrap" style="max-width:720px">
+  <div class="top">
+    <a class="logo" href="/" data-brand></a>
+    <div class="row" style="flex:0 0 auto"><a href="/login" class="small">Entrar</a><a href="/cadastro" class="btn primary sm">Começar grátis</a></div>
+  </div>
+
+  <p class="small" style="color:var(--brand);font-weight:700;letter-spacing:.5px;margin:40px 0 8px">PARA QUEM TRABALHA COM HORA MARCADA</p>
+  <h1 style="font-size:40px;line-height:1.05">Seus clientes marcam horário pelo link. Você só atende.</h1>
+  <p class="muted" style="font-size:18px">Uma página com seus serviços, preços e horários livres. O cliente escolhe, confirma e você vê tudo no painel, sem precisar baixar aplicativo.</p>
+  <div class="row" style="max-width:420px;margin:22px 0 40px">
+    <a href="/cadastro" class="btn primary">Criar minha página grátis</a>
+  </div>
+
+  <div class="card">
+    <h2>Como funciona</h2>
+    <p><b>1. Cadastre seus serviços</b><br><span class="muted">Nome, duração e preço. Configure seus dias e horários.</span></p>
+    <p><b>2. Compartilhe seu link</b><br><span class="muted">Na bio do Instagram, no status e nas conversas do WhatsApp.</span></p>
+    <p style="margin-bottom:0"><b>3. Receba agendamentos</b><br><span class="muted">O sistema só mostra horários livres e soma o tempo de vários serviços.</span></p>
+  </div>
+  <div class="card">
+    <h2>No dia a dia</h2>
+    <p class="muted" style="margin:0">✔ Agenda do dia e da semana · ✔ Confirmar, concluir, marcar falta · ✔ Chamar o cliente no WhatsApp com um toque · ✔ Lançar cliente que ligou ou bloquear horário · ✔ Resumo do faturamento do dia</p>
+  </div>
+  <p class="small muted" style="text-align:center;margin-top:30px">© <span id="y"></span> <span data-brand></span></p>
+</div>
+<script>document.getElementById("y").textContent = new Date().getFullYear();</script>
+</body>
+</html>

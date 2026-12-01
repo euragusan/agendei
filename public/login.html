@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/" data-brand></a><a href="/cadastro" class="small">Criar conta</a></div>
+  <h1>Entrar no painel</h1>
+  <form class="card" id="f">
+    <label for="email" style="margin-top:0">E-mail</label>
+    <input id="email" type="email" required autocomplete="email">
+    <label for="password">Senha</label>
+    <input id="password" type="password" required autocomplete="current-password">
+    <div class="err" id="err"></div>
+    <button class="btn primary block" style="margin-top:8px">Entrar</button>
+  </form>
+  <p class="small" style="text-align:center"><a href="/esqueci">Esqueci minha senha</a></p>
+</div>
+<script>
+$("#f").onsubmit = async (e) => {
+  e.preventDefault(); $("#err").textContent = "";
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    await api("/login", { method: "POST", body: { email: $("#email").value, password: $("#password").value } });
+    location.href = "/painel";
+  } catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/js/common.js"></script>
+</head>
+<body>
+<div class="wrap wide">
+  <div class="top">
+    <a class="logo" href="/painel" data-brand></a>
+    <div class="row" style="flex:0 0 auto"><span class="small muted" id="bizName" style="white-space:nowrap"></span><button class="btn sm" id="logout">Sair</button></div>
+  </div>
+
+  <div class="link-box">
+    <code id="myLink"></code>
+    <button class="btn sm" id="copy">Copiar</button>
+    <a class="btn sm" id="open" target="_blank" rel="noopener">Abrir</a>
+    <a class="btn sm wa" id="share" target="_blank" rel="noopener">Enviar</a>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="agenda">Agenda</button>
+    <button class="tab" data-tab="servicos">Serviços</button>
+    <button class="tab" data-tab="equipe">Equipe</button>
+    <button class="tab" data-tab="config">Configurações</button>
+  </div>
+
+  <!-- AGENDA -->
+  <section id="agenda">
+    <div class="row" style="margin-bottom:14px;flex-wrap:wrap">
+      <div class="row" style="flex:0 0 auto">
+        <button class="btn sm" id="prev">‹</button>
+        <button class="btn sm" id="todayBtn">Hoje</button>
+        <button class="btn sm" id="next">›</button>
+      </div>
+      <input type="date" id="pickDate" style="max-width:170px">
+      <select id="proFilter" style="max-width:200px"></select>
+      <h2 id="dayTitle" style="margin:0"></h2>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="small muted">Agendamentos</span><b id="sCount">0</b></div>
+      <div class="stat"><span class="small muted">Previsto</span><b id="sPrev">R$ 0</b></div>
+      <div class="stat"><span class="small muted">Concluído</span><b id="sDone">R$ 0</b></div>
+    </div>
+    <div class="card" id="list"></div>
+
+    <details class="card">
+      <summary style="cursor:pointer;font-weight:600">+ Lançar cliente / bloquear horário</summary>
+      <form id="manual">
+        <div class="row" style="flex-wrap:wrap">
+          <div><label>Profissional</label><select id="mPro"></select></div>
+          <div><label>Hora</label><input type="time" id="mTime" required></div>
+          <div><label>Duração (min)</label><input type="number" id="mDur" value="30" min="5" max="720" required></div>
+          <div><label>Valor (R$)</label><input type="number" id="mVal" step="0.01" min="0" value="0"></div>
+        </div>
+        <div class="row" style="flex-wrap:wrap">
+          <div><label>Cliente <span class="muted">(vazio = bloqueio)</span></label><input id="mName" maxlength="80"></div>
+          <div><label>WhatsApp</label><input id="mPhone" inputmode="tel"></div>
+          <div><label>Serviço</label><input id="mSvc" maxlength="120" placeholder="Corte"></div>
+        </div>
+        <div class="err" id="mErr"></div>
+        <button class="btn primary">Salvar na agenda</button>
+      </form>
+    </details>
+  </section>
+
+  <!-- SERVIÇOS -->
+  <section id="servicos" class="hidden">
+    <div class="card">
+      <h2>Seus serviços</h2>
+      <table>
+        <thead><tr><th>Nome</th><th style="width:100px">Minutos</th><th style="width:120px">Preço (R$)</th><th style="width:60px">Ativo</th><th style="width:150px"></th></tr></thead>
+        <tbody id="svcRows"></tbody>
+      </table>
+      <form id="addSvc" class="row" style="margin-top:14px;flex-wrap:wrap">
+        <input id="nName" placeholder="Novo serviço (ex: Corte + Barba)" required maxlength="60" style="flex:2">
+        <input id="nDur" type="number" placeholder="Min" min="5" max="600" required>
+        <input id="nPrice" type="number" placeholder="R$" step="0.01" min="0" required>
+        <button class="btn primary" style="flex:0 0 auto">Adicionar</button>
+      </form>
+      <div class="err" id="svcErr"></div>
+    </div>
+  </section>
+
+  <!-- EQUIPE -->
+  <section id="equipe" class="hidden">
+    <div class="card">
+      <h2>Profissionais</h2>
+      <p class="small muted" style="margin-top:-6px">Cada um tem a própria agenda e o próprio horário. Com 2 ou mais ativos, o cliente escolhe com quem quer marcar.</p>
+      <div id="proList"></div>
+      <form id="addPro" class="row" style="margin-top:10px">
+        <input id="newPro" placeholder="Nome do novo profissional" maxlength="60" required>
+        <button class="btn primary" style="flex:0 0 auto">Adicionar</button>
+      </form>
+      <div class="err" id="proErr"></div>
+    </div>
+  </section>
+
+  <!-- CONFIGURAÇÕES -->
+  <section id="config" class="hidden">
+    <form id="cfg">
+      <div class="card">
+        <h2>Dados do negócio</h2>
+        <label>Nome</label><input id="cName" maxlength="80">
+        <label>WhatsApp do negócio (recebe avisos de novos agendamentos)</label><input id="cWa" inputmode="tel">
+        <label>Endereço (aparece na página)</label><input id="cAddr" maxlength="160">
+        <div class="row">
+          <div><label>Mostrar horários a cada (min)</label>
+            <select id="cStep"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option><option>60</option></select></div>
+          <div><label>Agendar até quantos dias à frente</label><input id="cDays" type="number" min="1" max="180"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sinal via Pix</h2>
+        <p class="small muted" style="margin-top:-6px">O cliente paga um sinal para garantir o horário. O dinheiro cai direto na sua conta; você confere e marca "Sinal recebido" no painel.</p>
+        <div class="row">
+          <div><label>Tipo de chave</label>
+            <select id="pType"><option value="telefone">Celular</option><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="aleatoria">Aleatória</option></select></div>
+          <div style="flex:2"><label>Chave Pix</label><input id="pKey" maxlength="100"></div>
+        </div>
+        <div class="row">
+          <div><label>Nome do recebedor (como no banco)</label><input id="pName" maxlength="25"></div>
+          <div><label>Cidade</label><input id="pCity" maxlength="15" placeholder="Mogi das Cruzes"></div>
+        </div>
+        <div class="row">
+          <div><label>Cobrar sinal?</label>
+            <select id="dType"><option value="none">Não cobrar</option><option value="fixed">Valor fixo (R$)</option><option value="percent">Porcentagem do total (%)</option></select></div>
+          <div><label id="dValLabel">Valor</label><input id="dVal" type="number" step="0.01" min="0"></div>
+          <div><label>Liberar horário se não pagar em (min)</label><input id="dHold" type="number" min="0" max="1440"></div>
+        </div>
+        <p class="small muted">Use 0 em "liberar horário" para nunca cancelar sozinho.</p>
+      </div>
+
+      <div class="card">
+        <h2>WhatsApp automático</h2>
+        <p class="small muted" style="margin-top:-6px">Com uma API de WhatsApp conectada, o sistema manda sozinho: confirmação + Pix para o cliente, aviso de novo agendamento para você e o lembrete antes do horário. Sem API, use o botão "Lembrar" na agenda (abre o WhatsApp com a mensagem pronta).</p>
+        <label>Serviço de API</label>
+        <select id="wProv"><option value="none">Nenhum (envio manual pelo botão)</option><option value="zapi">Z-API</option><option value="evolution">Evolution API</option></select>
+        <div id="wFields">
+          <div id="wUrlRow"><label>URL da Evolution API</label><input id="wUrl" placeholder="https://sua-evolution.com"></div>
+          <div class="row">
+            <div><label id="wInstLabel">ID da instância</label><input id="wInst"></div>
+            <div><label id="wTokLabel">Token</label><input id="wTok" type="password" placeholder="deixe vazio para manter"></div>
+          </div>
+          <div id="wCtRow"><label>Client-Token (Segurança da conta Z-API)</label><input id="wCt" type="password" placeholder="deixe vazio para manter"></div>
+          <label>Enviar lembrete quantas horas antes? (0 = não enviar)</label><input id="rHours" type="number" min="0" max="72">
+          <button type="button" class="btn sm" id="waTest" style="margin-top:12px">Enviar mensagem de teste para o WhatsApp do negócio</button>
+          <span class="small" id="waTestMsg"></span>
+        </div>
+        <label>Mensagem de lembrete</label>
+        <textarea id="rText" maxlength="600"></textarea>
+        <p class="small muted">Variáveis: {nome} {negocio} {servicos} {profissional} {quando} {hora}</p>
+      </div>
+
+      <div class="err" id="cfgErr"></div>
+      <button class="btn primary">Salvar configurações</button>
+      <span class="small muted" id="cfgOk"></span>
+    </form>
+
+    <form class="card" id="pwd" style="margin-top:20px">
+      <h2>Trocar senha</h2>
+      <div class="row">
+        <div><label>Senha atual</label><input type="password" id="pwCur" required autocomplete="current-password"></div>
+        <div><label>Nova senha</label><input type="password" id="pwNew" required minlength="6" autocomplete="new-password"></div>
+      </div>
+      <div class="err" id="pwErr"></div>
+      <button class="btn">Trocar senha</button>
+    </form>
+  </section>
+</div>
+
+<script>
+let me, today, day, pros = [], reminderText = "";
+const LABEL = { pendente: "Pendente", confirmado: "Confirmado", concluido: "Concluído", cancelado: "Cancelado", faltou: "Faltou" };
+
+async function guard(fn) {
+  try { return await fn(); }
+  catch (e) { if (e.status === 401) location.href = "/login"; else alert(e.message); throw e; }
+}
+const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
+
+// ---------- abas ----------
+$$(".tab").forEach((t) => t.onclick = () => {
+  $$(".tab").forEach((x) => x.classList.toggle("on", x === t));
+  ["agenda", "servicos", "equipe", "config"].forEach((id) => $("#" + id).classList.toggle("hidden", id !== t.dataset.tab));
+  if (t.dataset.tab === "servicos") loadServices();
+  if (t.dataset.tab === "equipe") loadPros();
+  if (t.dataset.tab === "config") fillConfig();
+  if (t.dataset.tab === "agenda") loadDay();
+});
+
+// ---------- agenda ----------
+function renderProSelects() {
+  const active = pros.filter((p) => p.active);
+  const cur = $("#proFilter").value;
+  $("#proFilter").innerHTML = `<option value="">Todos os profissionais</option>` + pros.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  $("#proFilter").value = cur;
+  $("#proFilter").classList.toggle("hidden", pros.length < 2);
+  $("#mPro").innerHTML = active.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+}
+async function loadDay() {
+  $("#pickDate").value = day;
+  $("#dayTitle").textContent = (day === today ? "Hoje · " : "") + WEEK_FULL[weekday(day)] + ", " + brDate(day);
+  const data = await guard(() => api(`/bookings?from=${day}&to=${day}`));
+  reminderText = data.reminder_text;
+  const f = Number($("#proFilter").value);
+  const bookings = data.bookings.filter((b) => !f || b.professional_id === f);
+  const active = bookings.filter((b) => !["cancelado", "faltou"].includes(b.status) && b.client_name !== "Horário bloqueado");
+  $("#sCount").textContent = active.length;
+  $("#sPrev").textContent = money(active.reduce((a, b) => a + b.total_cents, 0));
+  $("#sDone").textContent = money(bookings.filter((b) => b.status === "concluido").reduce((a, b) => a + b.total_cents, 0));
+  const multi = pros.length > 1;
+  $("#list").innerHTML = bookings.length ? bookings.map((b) => {
+    const when = `${WEEK_FULL[weekday(b.date)]}, ${brDate(b.date)} às ${hhmm(b.start_min)}`;
+    const msg = fill(reminderText, { nome: b.client_name.split(" ")[0], negocio: me.name, servicos: b.services_text,
+      profissional: b.professional_name || me.name, quando: when, hora: hhmm(b.start_min) });
+    const btn = (st, txt) => `<button class="btn sm" data-id="${b.id}" data-st="${st}">${txt}</button>`;
+    const open = ["pendente", "confirmado"].includes(b.status);
+    const waitingDeposit = b.deposit_cents > 0 && !b.deposit_paid && b.status === "pendente";
+    const off = ["cancelado", "faltou"].includes(b.status);
+    return `<div class="bk" style="${off ? "opacity:.5" : ""}">
+      <div class="time">${hhmm(b.start_min)}<div class="small muted" style="font-weight:400">${hhmm(b.end_min)}</div></div>
+      <div><b>${esc(b.client_name)}</b>
+        ${waitingDeposit ? `<span class="pill sinal">Aguardando sinal</span>` : `<span class="pill ${b.status}">${LABEL[b.status]}</span>`}
+        ${multi && b.professional_name ? `<span class="pro-tag">${esc(b.professional_name)}</span>` : ""}
+        <div class="small muted">${esc(b.services_text)} · ${dur(b.end_min - b.start_min)}${b.total_cents ? " · " + money(b.total_cents) : ""}
+        ${b.deposit_cents ? ` · sinal ${money(b.deposit_cents)} ${b.deposit_paid ? "✓ pago" : ""}` : ""}
+        ${b.reminded_at && b.reminded_at !== "erro" ? " · lembrete enviado" : ""}</div></div>
+      <div class="acts">
+        ${b.client_phone && open ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${waLink(b.client_phone, msg)}">Lembrar</a>` : ""}
+        ${waitingDeposit ? `<button class="btn sm primary" data-id="${b.id}" data-paid="1">Sinal recebido</button>
+          <button class="btn sm" data-id="${b.id}" data-pix="${esc(b.client_phone)}">Reenviar Pix</button>` : ""}
+        ${b.status === "pendente" && !waitingDeposit ? btn("confirmado", "Confirmar") : ""}
+        ${open ? btn("concluido", "Concluir") + btn("faltou", "Faltou") + btn("cancelado", "Cancelar") : ""}
+        ${!open ? btn("confirmado", "Reabrir") : ""}
+      </div></div>`;
+  }).join("") : `<p class="muted" style="margin:0">Nenhum agendamento nesse dia.</p>`;
+}
+$("#list").addEventListener("click", async (e) => {
+  const el = e.target.closest("button[data-id]"); if (!el) return;
+  try {
+    if (el.dataset.paid) {
+      await guard(() => api(`/bookings/${el.dataset.id}`, { method: "PATCH", body: { deposit_paid: true } }));
+    } else if (el.dataset.pix !== undefined) {
+      const r = await guard(() => api(`/bookings/${el.dataset.id}/pix`));
+      if (!r.pix) return alert("Configure a chave Pix em Configurações.");
+      // 1º abre a explicação; o código vai copiado para colar na conversa
+      try { await navigator.clipboard.writeText(r.pix); } catch {}
+      window.open(waLink(el.dataset.pix, `Olá! Para garantir seu horário, pague o sinal de ${money(r.deposit_cents)} pelo Pix copia e cola:\n\n${r.pix}`), "_blank");
+      return;
+    } else {
+      if (el.dataset.st === "cancelado" && !confirm("Cancelar este agendamento? O horário volta a ficar livre.")) return;
+      await guard(() => api(`/bookings/${el.dataset.id}`, { method: "PATCH", body: { status: el.dataset.st } }));
+    }
+  } catch {}
+  loadDay();
+});
+$("#prev").onclick = () => { day = addDays(day, -1); loadDay(); };
+$("#next").onclick = () => { day = addDays(day, 1); loadDay(); };
+$("#todayBtn").onclick = () => { day = today; loadDay(); };
+$("#pickDate").onchange = (e) => { if (e.target.value) { day = e.target.value; loadDay(); } };
+$("#proFilter").onchange = loadDay;
+$("#manual").onsubmit = async (e) => {
+  e.preventDefault(); $("#mErr").textContent = "";
+  try {
+    await api("/bookings", { method: "POST", body: {
+      date: day, time: $("#mTime").value, duration_min: $("#mDur").value, professional_id: $("#mPro").value,
+      client_name: $("#mName").value, client_phone: $("#mPhone").value, services_text: $("#mSvc").value,
+      total_cents: Math.round(parseFloat($("#mVal").value || 0) * 100) } });
+    const keepPro = $("#mPro").value;
+    e.target.reset(); $("#mDur").value = 30; $("#mVal").value = 0; $("#mPro").value = keepPro; loadDay();
+  } catch (err) { $("#mErr").textContent = err.message; }
+};
+setInterval(() => { if (!$("#agenda").classList.contains("hidden") && !document.hidden) loadDay().catch(() => {}); }, 60000);
+
+// ---------- serviços ----------
+async function loadServices() {
+  const { services } = await guard(() => api("/services"));
+  $("#svcRows").innerHTML = services.map((s) => `<tr data-id="${s.id}">
+    <td><input class="sName" value="${esc(s.name)}" maxlength="60"></td>
+    <td><input class="sDur" type="number" min="5" max="600" value="${s.duration_min}"></td>
+    <td><input class="sPrice" type="number" step="0.01" min="0" value="${(s.price_cents / 100).toFixed(2)}"></td>
+    <td><input class="sAct" type="checkbox" ${s.active ? "checked" : ""} style="width:auto"></td>
+    <td><button class="btn sm sSave">Salvar</button> <button class="btn sm sDel">Excluir</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">Nenhum serviço ainda.</td></tr>`;
+}
+$("#svcRows").addEventListener("click", async (e) => {
+  const tr = e.target.closest("tr"); if (!tr) return;
+  $("#svcErr").textContent = "";
+  try {
+    if (e.target.classList.contains("sSave")) {
+      await api(`/services/${tr.dataset.id}`, { method: "PUT", body: {
+        name: $(".sName", tr).value, duration_min: $(".sDur", tr).value,
+        price_cents: Math.round(parseFloat($(".sPrice", tr).value || 0) * 100), active: $(".sAct", tr).checked } });
+      e.target.textContent = "Salvo ✓"; setTimeout(() => (e.target.textContent = "Salvar"), 1500);
+    }
+    if (e.target.classList.contains("sDel") && confirm("Excluir este serviço?")) {
+      await api(`/services/${tr.dataset.id}`, { method: "DELETE" }); loadServices();
+    }
+  } catch (err) { $("#svcErr").textContent = err.message; }
+});
+$("#addSvc").onsubmit = async (e) => {
+  e.preventDefault(); $("#svcErr").textContent = "";
+  try {
+    await api("/services", { method: "POST", body: {
+      name: $("#nName").value, duration_min: $("#nDur").value, price_cents: Math.round(parseFloat($("#nPrice").value) * 100) } });
+    e.target.reset(); loadServices();
+  } catch (err) { $("#svcErr").textContent = err.message; }
+};
+
+// ---------- equipe ----------
+function hoursEditor(hours) {
+  return [1, 2, 3, 4, 5, 6, 0].map((d) => {
+    const iv = hours[d] || [], t = (i, j) => (iv[i] && iv[i][j]) || "";
+    return `<div class="hours-row" data-d="${d}">
+      <label style="margin:0"><input type="checkbox" class="hOpen" ${iv.length ? "checked" : ""} style="width:auto"> ${WEEK_FULL[d]}</label>
+      <div class="iv">
+        <input type="time" class="a1" value="${t(0, 0) || "09:00"}"> até <input type="time" class="b1" value="${t(0, 1) || "18:00"}">
+        <span class="muted small">e</span>
+        <input type="time" class="a2" value="${t(1, 0)}"> até <input type="time" class="b2" value="${t(1, 1)}">
+      </div></div>`;
+  }).join("");
+}
+function readHours(el) {
+  const hours = {};
+  $$(".hours-row", el).forEach((r) => {
+    const d = r.dataset.d; hours[d] = [];
+    if (!$(".hOpen", r).checked) return;
+    if ($(".a1", r).value && $(".b1", r).value) hours[d].push([$(".a1", r).value, $(".b1", r).value]);
+    if ($(".a2", r).value && $(".b2", r).value) hours[d].push([$(".a2", r).value, $(".b2", r).value]);
+  });
+  return hours;
+}
+async function loadPros() {
+  pros = (await guard(() => api("/professionals"))).professionals;
+  renderProSelects();
+  $("#proList").innerHTML = pros.map((p) => `<details class="pro-card" data-id="${p.id}">
+      <summary style="cursor:pointer"><b>${esc(p.name)}</b> ${p.active ? "" : `<span class="pill cancelado">Inativo</span>`}</summary>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:2"><label style="margin-top:0">Nome</label><input class="pName" value="${esc(p.name)}" maxlength="60"></div>
+        <label style="flex:0 0 auto;margin-top:22px"><input type="checkbox" class="pAct" ${p.active ? "checked" : ""} style="width:auto"> Ativo</label>
+      </div>
+      <label>Horário de trabalho <span class="muted">(2º período opcional, ex: volta do almoço)</span></label>
+      <div class="hrs">${hoursEditor(p.hours)}</div>
+      <div class="row" style="margin-top:12px;flex:0 0 auto">
+        <button class="btn primary sm pSave" style="flex:0 0 auto">Salvar</button>
+        <button class="btn sm pDel" style="flex:0 0 auto">Excluir</button>
+      </div>
+    </details>`).join("");
+}
+$("#proList").addEventListener("click", async (e) => {
+  const card = e.target.closest(".pro-card"); if (!card) return;
+  $("#proErr").textContent = "";
+  try {
+    if (e.target.classList.contains("pSave")) {
+      await api(`/professionals/${card.dataset.id}`, { method: "PUT", body: {
+        name: $(".pName", card).value, active: $(".pAct", card).checked, hours: readHours($(".hrs", card)) } });
+      e.target.textContent = "Salvo ✓"; setTimeout(loadPros, 900);
+    }
+    if (e.target.classList.contains("pDel") && confirm("Excluir este profissional?")) {
+      await api(`/professionals/${card.dataset.id}`, { method: "DELETE" }); loadPros();
+    }
+  } catch (err) { $("#proErr").textContent = err.message; }
+});
+$("#addPro").onsubmit = async (e) => {
+  e.preventDefault(); $("#proErr").textContent = "";
+  try { await api("/professionals", { method: "POST", body: { name: $("#newPro").value } }); e.target.reset(); loadPros(); }
+  catch (err) { $("#proErr").textContent = err.message; }
+};
+
+// ---------- configurações ----------
+function syncCfgUI() {
+  const t = $("#dType").value;
+  $("#dVal").disabled = $("#dHold").disabled = t === "none";
+  $("#dValLabel").textContent = t === "percent" ? "Porcentagem (%)" : "Valor (R$)";
+  const p = $("#wProv").value;
+  $("#wFields").classList.toggle("hidden", p === "none");
+  $("#wUrlRow").classList.toggle("hidden", p !== "evolution");
+  $("#wCtRow").classList.toggle("hidden", p !== "zapi");
+  $("#wInstLabel").textContent = p === "evolution" ? "Nome da instância" : "ID da instância";
+  $("#wTokLabel").textContent = p === "evolution" ? "API Key" : "Token da instância";
+}
+$("#dType").onchange = syncCfgUI; $("#wProv").onchange = syncCfgUI;
+function fillConfig() {
+  $("#cName").value = me.name; $("#cWa").value = me.whatsapp; $("#cAddr").value = me.address;
+  $("#cStep").value = me.slot_step; $("#cDays").value = me.days_ahead;
+  $("#pType").value = me.pix_key_type; $("#pKey").value = me.pix_key; $("#pName").value = me.pix_name; $("#pCity").value = me.pix_city;
+  $("#dType").value = me.deposit_type; $("#dHold").value = me.deposit_hold_min;
+  $("#dVal").value = me.deposit_type === "fixed" ? (me.deposit_value / 100).toFixed(2) : me.deposit_type === "percent" ? me.deposit_value : "";
+  $("#wProv").value = me.wa_provider; $("#wUrl").value = me.wa_url; $("#wInst").value = me.wa_instance;
+  $("#wTok").value = ""; $("#wCt").value = "";
+  $("#wTok").placeholder = me.wa_token_set ? "•••••• (salvo — deixe vazio para manter)" : "";
+  $("#wCt").placeholder = me.wa_client_token_set ? "•••••• (salvo — deixe vazio para manter)" : "opcional";
+  $("#rHours").value = me.reminder_hours; $("#rText").value = me.reminder_text;
+  syncCfgUI();
+}
+$("#cfg").onsubmit = async (e) => {
+  e.preventDefault(); $("#cfgErr").textContent = ""; $("#cfgOk").textContent = "";
+  const dt = $("#dType").value;
+  try {
+    await api("/me", { method: "PUT", body: {
+      name: $("#cName").value, whatsapp: $("#cWa").value, address: $("#cAddr").value,
+      slot_step: $("#cStep").value, days_ahead: $("#cDays").value,
+      pix_key_type: $("#pType").value, pix_key: $("#pKey").value, pix_name: $("#pName").value, pix_city: $("#pCity").value,
+      deposit_type: dt, deposit_value: dt === "fixed" ? Math.round(parseFloat($("#dVal").value || 0) * 100) : Number($("#dVal").value || 0),
+      deposit_hold_min: $("#dHold").value,
+      wa_provider: $("#wProv").value, wa_url: $("#wUrl").value, wa_instance: $("#wInst").value,
+      wa_token: $("#wTok").value, wa_client_token: $("#wCt").value,
+      reminder_hours: $("#rHours").value, reminder_text: $("#rText").value } });
+    await loadMe(); fillConfig(); $("#cfgOk").textContent = "  Salvo ✓";
+  } catch (err) { $("#cfgErr").textContent = err.message; }
+};
+$("#waTest").onclick = async () => {
+  $("#waTestMsg").textContent = " Enviando…";
+  try { await api("/wa-test", { method: "POST" }); $("#waTestMsg").textContent = " ✓ Enviado! Confira o WhatsApp."; }
+  catch (err) { $("#waTestMsg").textContent = " " + err.message; }
+};
+$("#pwd").onsubmit = async (e) => {
+  e.preventDefault(); $("#pwErr").textContent = "";
+  try {
+    await api("/password", { method: "PUT", body: { current: $("#pwCur").value, password: $("#pwNew").value } });
+    e.target.reset(); $("#pwErr").style.color = "var(--ok)"; $("#pwErr").textContent = "Senha alterada ✓";
+  } catch (err) { $("#pwErr").style.color = ""; $("#pwErr").textContent = err.message; }
+};
+
+// ---------- início ----------
+async function loadMe() {
+  const d = await guard(() => api("/me"));
+  me = d.business; today = d.today;
+  const link = `${location.origin}/b/${me.slug}`;
+  $("#bizName").textContent = me.name;
+  $("#myLink").textContent = link.replace(/^https?:\/\//, "");
+  $("#open").href = link;
+  $("#share").href = "https://wa.me/?text=" + encodeURIComponent(`Agora você pode marcar seu horário na ${me.name} pelo link: ${link}`);
+  $("#copy").onclick = async () => { await navigator.clipboard.writeText(link); $("#copy").textContent = "Copiado ✓"; setTimeout(() => ($("#copy").textContent = "Copiar"), 1500); };
+}
+$("#logout").onclick = async () => { await api("/logout", { method: "POST" }).catch(() => {}); location.href = "/login"; };
+(async () => {
+  await loadMe();
+  pros = (await guard(() => api("/professionals"))).professionals;
+  renderProSelects();
+  day = today; loadDay();
+})();
+</script>
+</body>
+</html>
